@@ -69,8 +69,7 @@
   function render() {
     const { WIDTH, HEIGHT, COLORS } = GAME_CONFIG;
 
-    ctx.fillStyle = COLORS.bg;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    drawJungleScene(ctx, gameState.elapsedTime);
 
     // Center tachometer placeholder dial
     const cx = WIDTH / 2;
