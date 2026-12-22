@@ -62,6 +62,7 @@
 
       if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") {
         buildVineNetwork(Number(e.code.replace("Digit", "")));
+        initFlywheels(vineNetworkState);
       }
     });
 
@@ -103,9 +104,11 @@
     if (gameState.phase === GAME_PHASES.PLAYING) {
       const targetRpm = inputState.throttleHeld ? tachState.maxRpm * 0.85 : 900;
       tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
+      updateFlywheels(vineNetworkState, dt, inputState.throttleHeld);
     } else {
       // Gently idle the needle outside active play
       tachState.rpm += (900 - tachState.rpm) * Math.min(1, dt * 4);
+      updateFlywheels(vineNetworkState, dt, false);
     }
   }
 
@@ -117,6 +120,7 @@
 
     drawJungleScene(ctx, gameState.elapsedTime);
     drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
+    drawFlywheels(ctx, vineNetworkState);
     drawTachometerPlaceholder(WIDTH / 2, HEIGHT / 2 + 20, 210);
     drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
   }
@@ -213,6 +217,7 @@
   }
 
   buildVineNetwork(2);
+  initFlywheels(vineNetworkState);
   bindInputListeners();
   requestAnimationFrame(frame);
 })();
