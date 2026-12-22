@@ -94,6 +94,14 @@ function drawPredatorEyes(ctx, elapsedTime) {
       ctx.fillStyle = "#080c10";
       ctx.fill();
     }
+
+    // Level 1 diegetic guidance: subtle "WAIT" cue when eye is WATCHING
+    if (gameState.level === 1 && gameState.phase === GAME_PHASES.PLAYING && isWatching) {
+      ctx.fillStyle = "rgba(248, 81, 73, 0.85)";
+      ctx.font = "700 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("WAIT", eye.x, eye.y + 22);
+    }
   }
   ctx.restore();
 }

@@ -136,6 +136,18 @@ function drawPigmentTachometer(ctx, elapsedTime) {
       ctx.stroke();
     }
 
+    // Level 1 diegetic guidance: pulsing highlight ring on the first tachometer node
+    if (gameState.level === 1 && gameState.phase === GAME_PHASES.PLAYING && i === 0) {
+      const guidePulse = 1 + Math.sin(elapsedTime * 4) * 0.22;
+      ctx.beginPath();
+      ctx.arc(nx, ny, (NODE_RADIUS + 14) * guidePulse, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(230, 237, 243, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     ctx.beginPath();
     ctx.arc(nx, ny, isActive ? NODE_RADIUS + 2 : NODE_RADIUS, 0, Math.PI * 2);
     ctx.fillStyle = isActive ? p.color : "#141b26";
