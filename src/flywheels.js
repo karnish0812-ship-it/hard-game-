@@ -36,11 +36,18 @@ function updateFlywheels(network, dt, throttleHeld) {
     if (!fw) continue;
 
     if (fw.isDriver) {
-      fw.targetRpm = throttleHeld ? fw.maxRpm * 0.9 : 500;
-      fw.rpm += (fw.targetRpm - fw.rpm) * Math.min(1, dt * 4.5);
+      if (inputState.softBrake) {
+        fw.targetRpm = 300;
+        fw.rpm += (fw.targetRpm - fw.rpm) * Math.min(1, dt * 6.5);
+      } else {
+        const dial = inputState.torqueDial ?? 0.85;
+        fw.targetRpm = throttleHeld ? fw.maxRpm * dial : 500;
+        fw.rpm += (fw.targetRpm - fw.rpm) * Math.min(1, dt * 4.5);
+      }
     } else {
-      // Passive drag on coupled flywheels
-      fw.rpm *= Math.max(0, 1 - dt * 0.65);
+      // Passive drag (stronger during soft-brake)
+      const drag = inputState.softBrake ? 1.8 : 0.65;
+      fw.rpm *= Math.max(0, 1 - dt * drag);
     }
   }
 

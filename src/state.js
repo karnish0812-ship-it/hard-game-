@@ -70,6 +70,8 @@ const chameleonState = {
  */
 const inputState = {
   throttleHeld: false,
+  softBrake: false,
+  torqueDial: 0.85, // 0.15..1.0 adjusted by mouse wheel
   pointerDown: false,
   pointerX: 0,
   pointerY: 0,
@@ -107,5 +109,7 @@ function resetGameState() {
   chameleonState.matchAccuracy = 1;
 
   inputState.throttleHeld = false;
+  inputState.softBrake = false;
+  inputState.torqueDial = 0.85;
   inputState.pointerDown = false;
 }

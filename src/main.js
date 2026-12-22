@@ -42,12 +42,17 @@
 
   function bindInputListeners() {
     window.addEventListener("keydown", (e) => {
-      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      if (e.code === "Space") {
         e.preventDefault();
         if (gameState.phase !== GAME_PHASES.PLAYING && !e.repeat) {
           handlePrimaryAction();
           return;
         }
+        inputState.softBrake = true;
+      }
+
+      if (e.code === "ArrowUp" || e.code === "KeyW") {
+        e.preventDefault();
         inputState.throttleHeld = true;
       }
 
@@ -55,28 +60,43 @@
         handlePrimaryAction();
       }
 
-      if (e.code === "KeyR" && (gameState.phase === GAME_PHASES.GAME_OVER || gameState.phase === GAME_PHASES.VICTORY)) {
+      if (e.code === "KeyR" && !e.repeat) {
         resetGameState();
+        initFlywheels(vineNetworkState);
         setGamePhase(GAME_PHASES.PLAYING);
       }
 
-      if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") {
-        buildVineNetwork(Number(e.code.replace("Digit", "")));
-        initFlywheels(vineNetworkState);
+      if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3" || e.code === "Digit4") {
+        const idx = Number(e.code.replace("Digit", "")) - 1;
+        chameleonState.activeIndex = idx;
+        chameleonState.currentHue = PIGMENT_STATES[idx].hue;
       }
 
-      if (e.code === "KeyQ" || e.code === "ArrowLeft") {
+      if (e.code === "KeyA" || e.code === "ArrowLeft") {
         cyclePigment(-1);
-      } else if (e.code === "KeyE" || e.code === "ArrowRight") {
+      } else if (e.code === "KeyD" || e.code === "ArrowRight") {
         cyclePigment(1);
       }
     });
 
     window.addEventListener("keyup", (e) => {
-      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      if (e.code === "Space") {
+        inputState.softBrake = false;
+      }
+      if (e.code === "ArrowUp" || e.code === "KeyW") {
         inputState.throttleHeld = false;
       }
     });
+
+    canvas.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const step = e.deltaY < 0 ? 0.06 : -0.06;
+        inputState.torqueDial = Math.max(0.15, Math.min(1.0, inputState.torqueDial + step));
+      },
+      { passive: false }
+    );
 
     canvas.addEventListener("pointerdown", (e) => {
       updatePointerPosition(e.clientX, e.clientY);
@@ -111,7 +131,11 @@
     gameState.phaseTimer += dt;
 
     if (gameState.phase === GAME_PHASES.PLAYING) {
-      const targetRpm = inputState.throttleHeld ? tachState.maxRpm * 0.85 : 900;
+      const targetRpm = inputState.softBrake
+        ? 300
+        : inputState.throttleHeld
+        ? tachState.maxRpm * inputState.torqueDial
+        : 900;
       tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
       updateFlywheels(vineNetworkState, dt, inputState.throttleHeld);
 
