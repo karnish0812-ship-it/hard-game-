@@ -66,6 +66,7 @@
       if (e.code === "KeyR" && !e.repeat) {
         resetGameState();
         initFlywheels(vineNetworkState);
+        initSentries(gameState.level);
         setGamePhase(GAME_PHASES.PLAYING);
       }
 
@@ -143,6 +144,7 @@
         : 900;
       tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
       updateFlywheels(vineNetworkState, dt, inputState.throttleHeld);
+      updateSentries(dt);
 
       if (tachState.overheat >= 1) {
         setGamePhase(GAME_PHASES.GAME_OVER);
@@ -163,6 +165,7 @@
     drawJungleScene(ctx, gameState.elapsedTime);
     drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
     drawFlywheels(ctx, vineNetworkState, gameState.elapsedTime);
+    drawSentries(ctx, gameState.elapsedTime);
     drawRipples(ctx);
     drawPigmentTachometer(ctx, gameState.elapsedTime);
     drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
@@ -283,6 +286,7 @@
 
   buildVineNetwork(2);
   initFlywheels(vineNetworkState);
+  initSentries(gameState.level);
   bindInputListeners();
   requestAnimationFrame(frame);
 })();
