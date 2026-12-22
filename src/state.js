@@ -36,10 +36,13 @@ const GAME_PHASES = Object.freeze({
 const gameState = {
   phase: GAME_PHASES.TITLE,
   level: 1,
+  maxLevel: 3,
   score: 0,
   highScore: 0,
   elapsedTime: 0,
   phaseTimer: 0,
+  targetTime: 20,
+  loseReason: "",
 };
 
 /**
@@ -97,6 +100,8 @@ function resetGameState() {
   gameState.score = 0;
   gameState.elapsedTime = 0;
   gameState.phaseTimer = 0;
+  gameState.targetTime = 20;
+  gameState.loseReason = "";
 
   tachState.rpm = 0;
   tachState.needleAngle = 0;

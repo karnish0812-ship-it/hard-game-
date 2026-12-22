@@ -28,11 +28,21 @@
         break;
       case GAME_PHASES.LEVEL_CLEAR:
         gameState.level += 1;
+        gameState.targetTime = 20 + (gameState.level - 1) * 5;
+        tachState.overheat = 0;
+        buildVineNetwork(Math.min(3, gameState.level));
+        initFlywheels(vineNetworkState);
+        initSentries(gameState.level);
+        initPredatorEyes();
         setGamePhase(GAME_PHASES.PLAYING);
         break;
       case GAME_PHASES.GAME_OVER:
       case GAME_PHASES.VICTORY:
         resetGameState();
+        buildVineNetwork(1);
+        initFlywheels(vineNetworkState);
+        initSentries(gameState.level);
+        initPredatorEyes();
         setGamePhase(GAME_PHASES.PLAYING);
         break;
       default:
@@ -150,8 +160,22 @@
       updateSentries(dt);
       updatePredatorEyes(dt);
 
-      if (tachState.overheat >= 1 || predatorState.overwhelm >= 1) {
+      // Lose triggers: Overheat full, Sentry fully AWAKE, or Predator Overwhelm full
+      const awakeSentry = sentryState.sentries.some((s) => s.alertState === SENTRY_ALERTS.AWAKE);
+      if (tachState.overheat >= 1) {
+        gameState.loseReason = "CORE OVERHEATED";
         setGamePhase(GAME_PHASES.GAME_OVER);
+      } else if (awakeSentry) {
+        gameState.loseReason = "SENTRY AWAKENED";
+        setGamePhase(GAME_PHASES.GAME_OVER);
+      } else if (predatorState.overwhelm >= 1) {
+        gameState.loseReason = "PREDATOR OVERWHELMED";
+        setGamePhase(GAME_PHASES.GAME_OVER);
+      } else if (gameState.phaseTimer >= gameState.targetTime && tachState.overheat < 0.8) {
+        // Win trigger: survived target timer while keeping flywheels stable
+        gameState.score += 1000 * gameState.level;
+        gameState.highScore = Math.max(gameState.highScore, gameState.score);
+        setGamePhase(gameState.level >= gameState.maxLevel ? GAME_PHASES.VICTORY : GAME_PHASES.LEVEL_CLEAR);
       }
     } else {
       // Gently idle the needle outside active play
@@ -210,9 +234,10 @@
     ctx.textAlign = "center";
 
     if (gameState.phase === GAME_PHASES.PLAYING) {
+      const timeLeft = Math.max(0, Math.ceil(gameState.targetTime - gameState.phaseTimer));
       ctx.fillStyle = colors.text;
-      ctx.font = "700 26px system-ui, sans-serif";
-      ctx.fillText(`LEVEL ${gameState.level}  |  SCORE ${gameState.score}`, w / 2, 46);
+      ctx.font = "700 24px system-ui, sans-serif";
+      ctx.fillText(`LEVEL ${gameState.level}  |  SCORE ${gameState.score}  |  TIME ${timeLeft}s`, w / 2, 46);
 
       // Global Overheat / Instability Gauge
       const barW = 320;
@@ -267,11 +292,17 @@
 
     ctx.fillStyle = colors.text;
     ctx.font = "800 44px system-ui, sans-serif";
-    ctx.fillText(titles[gameState.phase], w / 2, h / 2 - 20);
+    ctx.fillText(titles[gameState.phase], w / 2, h / 2 - 28);
+
+    if (gameState.phase === GAME_PHASES.GAME_OVER && gameState.loseReason) {
+      ctx.fillStyle = colors.danger;
+      ctx.font = "700 20px system-ui, sans-serif";
+      ctx.fillText(gameState.loseReason, w / 2, h / 2 + 8);
+    }
 
     ctx.fillStyle = colors.accent;
     ctx.font = "600 20px system-ui, sans-serif";
-    ctx.fillText(prompts[gameState.phase], w / 2, h / 2 + 32);
+    ctx.fillText(prompts[gameState.phase], w / 2, h / 2 + 44);
 
     ctx.restore();
   }
