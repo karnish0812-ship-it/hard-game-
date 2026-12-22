@@ -64,6 +64,12 @@
         buildVineNetwork(Number(e.code.replace("Digit", "")));
         initFlywheels(vineNetworkState);
       }
+
+      if (e.code === "KeyQ" || e.code === "ArrowLeft") {
+        cyclePigment(-1);
+      } else if (e.code === "KeyE" || e.code === "ArrowRight") {
+        cyclePigment(1);
+      }
     });
 
     window.addEventListener("keyup", (e) => {
@@ -76,6 +82,9 @@
       updatePointerPosition(e.clientX, e.clientY);
       if (gameState.phase !== GAME_PHASES.PLAYING) {
         handlePrimaryAction();
+        return;
+      }
+      if (selectPigmentAt(inputState.pointerX, inputState.pointerY)) {
         return;
       }
       inputState.pointerDown = true;
@@ -125,7 +134,7 @@
     drawJungleScene(ctx, gameState.elapsedTime);
     drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
     drawFlywheels(ctx, vineNetworkState, gameState.elapsedTime);
-    drawTachometerPlaceholder(WIDTH / 2, HEIGHT / 2 + 20, 210);
+    drawPigmentTachometer(ctx, gameState.elapsedTime);
     drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
   }
 

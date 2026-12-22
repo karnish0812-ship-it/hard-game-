@@ -79,11 +79,12 @@ function updateFlywheels(network, dt, throttleHeld) {
     }
   }
 
-  // Update global overheat/instability gauge
+  // Update global overheat/instability gauge (governed by pigment match cooling)
+  const coolingMult = typeof getPigmentCoolingMultiplier === "function" ? getPigmentCoolingMultiplier() : 1;
   if (redlineIntensity > 0) {
-    tachState.overheat = Math.min(1, tachState.overheat + redlineIntensity * 0.28 * dt);
+    tachState.overheat = Math.min(1, tachState.overheat + (redlineIntensity * 0.28 * dt) / Math.max(0.5, coolingMult * 0.6));
   } else {
-    tachState.overheat = Math.max(0, tachState.overheat - 0.18 * dt);
+    tachState.overheat = Math.max(0, tachState.overheat - 0.18 * coolingMult * dt);
   }
 
   for (const edge of network.edges) {

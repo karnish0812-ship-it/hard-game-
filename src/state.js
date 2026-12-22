@@ -58,8 +58,10 @@ const tachState = {
  * Chameleon color-shift and camouflage state.
  */
 const chameleonState = {
-  currentHue: 140,
-  targetHue: 140,
+  activeIndex: 0,
+  targetIndex: 0,
+  currentHue: 145,
+  targetHue: 145,
   matchAccuracy: 1,
 };
 
@@ -98,8 +100,10 @@ function resetGameState() {
   tachState.needleAngle = 0;
   tachState.overheat = 0;
 
-  chameleonState.currentHue = 140;
-  chameleonState.targetHue = 140;
+  chameleonState.activeIndex = 0;
+  chameleonState.targetIndex = 0;
+  chameleonState.currentHue = 145;
+  chameleonState.targetHue = 145;
   chameleonState.matchAccuracy = 1;
 
   inputState.throttleHeld = false;
