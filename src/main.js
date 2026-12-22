@@ -240,45 +240,67 @@
 
     if (gameState.phase === GAME_PHASES.PLAYING) {
       const timeLeft = Math.max(0, Math.ceil(gameState.targetTime - gameState.phaseTimer));
+      const cfg = getLevelConfig(gameState.level);
+
+      // Top-Left Corner: Level, Stability Timer, Score
+      ctx.textAlign = "left";
       ctx.fillStyle = colors.text;
-      ctx.font = "700 24px system-ui, sans-serif";
-      ctx.fillText(`LEVEL ${gameState.level}  |  SCORE ${gameState.score}  |  TIME ${timeLeft}s`, w / 2, 46);
-
-      // Global Overheat / Instability Gauge
-      const barW = 320;
-      const barH = 14;
-      const barX = (w - barW) / 2;
-      const barY = 64;
-
-      ctx.fillStyle = "rgba(18, 23, 34, 0.85)";
-      ctx.fillRect(barX, barY, barW, barH);
-
-      const fillRatio = Math.max(0, Math.min(1, tachState.overheat));
-      ctx.fillStyle =
-        fillRatio > 0.75 ? colors.danger : fillRatio > 0.4 ? colors.warning : colors.accent;
-      ctx.fillRect(barX, barY, barW * fillRatio, barH);
-
-      ctx.strokeStyle = "rgba(230, 237, 243, 0.35)";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(barX, barY, barW, barH);
+      ctx.font = "800 20px system-ui, sans-serif";
+      ctx.fillText(`LEVEL ${gameState.level}/${gameState.maxLevel}`, 28, 38);
 
       ctx.fillStyle = colors.muted;
-      ctx.font = "600 12px system-ui, sans-serif";
-      ctx.fillText(
-        `INSTABILITY ${Math.round(fillRatio * 100)}%  |  PREDATOR OVERWHELM ${Math.round(predatorState.overwhelm * 100)}%`,
-        w / 2,
-        barY + 28
-      );
+      ctx.font = "600 13px system-ui, sans-serif";
+      ctx.fillText(`${cfg.name.toUpperCase()}  |  SCORE ${gameState.score}`, 28, 58);
+
+      ctx.fillStyle = timeLeft <= 5 ? colors.accent : colors.text;
+      ctx.font = "700 16px system-ui, sans-serif";
+      ctx.fillText(`STABILITY ${timeLeft}s`, 28, 82);
+
+      // Top-Right Corner: Overheat & Predator Overwhelm Bars
+      const barW = 210;
+      const barH = 10;
+      const barX = w - barW - 28;
+
+      const drawCornerBar = (label, ratio, y, fillColor) => {
+        const clamped = Math.max(0, Math.min(1, ratio));
+        ctx.textAlign = "right";
+        ctx.fillStyle = colors.muted;
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.fillText(`${label} ${Math.round(clamped * 100)}%`, w - 28, y - 5);
+
+        ctx.fillStyle = "rgba(18, 23, 34, 0.85)";
+        ctx.fillRect(barX, y, barW, barH);
+        ctx.fillStyle = fillColor;
+        ctx.fillRect(barX, y, barW * clamped, barH);
+        ctx.strokeStyle = "rgba(230, 237, 243, 0.28)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(barX, y, barW, barH);
+      };
+
+      const overheatColor =
+        tachState.overheat > 0.75 ? colors.danger : tachState.overheat > 0.4 ? colors.warning : colors.accent;
+      drawCornerBar("OVERHEAT", tachState.overheat, 34, overheatColor);
+
+      const overwhelmColor =
+        predatorState.overwhelm > 0.7 ? colors.danger : predatorState.overwhelm > 0.35 ? colors.warning : "#39c5cf";
+      drawCornerBar("PREDATOR OVERWHELM", predatorState.overwhelm, 66, overwhelmColor);
 
       if (typeof escalationState !== "undefined" && escalationState.surgeActiveTimer > 0) {
+        ctx.textAlign = "right";
         ctx.fillStyle = colors.warning;
-        ctx.font = "800 14px system-ui, sans-serif";
-        ctx.fillText("SURGE WAVE!", w / 2, barY + 46);
+        ctx.font = "800 13px system-ui, sans-serif";
+        ctx.fillText("SURGE WAVE!", w - 28, 96);
       }
 
-      ctx.fillStyle = colors.muted;
-      ctx.font = "500 18px system-ui, sans-serif";
-      ctx.fillText(`Hold SPACE / W / Click to rev (${Math.round(tachState.rpm)} RPM)`, w / 2, h - 36);
+      // Bottom-Center: Minimal Key Hints
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(139, 148, 158, 0.8)";
+      ctx.font = "500 13px system-ui, sans-serif";
+      ctx.fillText(
+        "[1-4 / A-D] Shift Pigment   |   [Scroll] Torque   |   [Space] Soft-Brake   |   [R] Restart",
+        w / 2,
+        h - 20
+      );
       ctx.restore();
       return;
     }
