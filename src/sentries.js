@@ -14,28 +14,25 @@ const sentryState = {
  * Spawns sound-sensitive sentries patrolling horizontally along the central walkway.
  */
 function initSentries(level = 1) {
-  sentryState.sentries = [
-    {
-      x: 560,
-      y: 350,
-      vx: 55 + level * 8,
-      minX: 520,
-      maxX: 760,
-      radius: 15,
-      alertState: SENTRY_ALERTS.CALM,
-      alertCooldown: 0,
-    },
-    {
-      x: 720,
-      y: 520,
-      vx: -(65 + level * 10),
+  const cfg = typeof getLevelConfig === "function" ? getLevelConfig(level) : null;
+  const count = cfg ? cfg.sentryCount : 2;
+  const speed = cfg ? cfg.sentrySpeed : 60 + level * 10;
+  const ys = [340, 440, 540];
+
+  sentryState.sentries = [];
+  for (let i = 0; i < count; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    sentryState.sentries.push({
+      x: dir > 0 ? 520 : 760,
+      y: ys[i % ys.length],
+      vx: dir * (speed + i * 8),
       minX: 460,
       maxX: 820,
-      radius: 17,
+      radius: 15 + (i % 2) * 2,
       alertState: SENTRY_ALERTS.CALM,
       alertCooldown: 0,
-    },
-  ];
+    });
+  }
 }
 
 /**

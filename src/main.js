@@ -26,25 +26,30 @@
       case GAME_PHASES.TITLE:
         setGamePhase(GAME_PHASES.PLAYING);
         break;
-      case GAME_PHASES.LEVEL_CLEAR:
+      case GAME_PHASES.LEVEL_CLEAR: {
         gameState.level += 1;
-        gameState.targetTime = 20 + (gameState.level - 1) * 5;
+        const cfg = getLevelConfig(gameState.level);
+        gameState.targetTime = cfg.duration;
         tachState.overheat = 0;
-        buildVineNetwork(Math.min(3, gameState.level));
+        buildVineNetwork(cfg.lanes);
         initFlywheels(vineNetworkState);
         initSentries(gameState.level);
-        initPredatorEyes();
+        initPredatorEyes(gameState.level);
         setGamePhase(GAME_PHASES.PLAYING);
         break;
+      }
       case GAME_PHASES.GAME_OVER:
-      case GAME_PHASES.VICTORY:
+      case GAME_PHASES.VICTORY: {
         resetGameState();
-        buildVineNetwork(1);
+        const cfg = getLevelConfig(gameState.level);
+        gameState.targetTime = cfg.duration;
+        buildVineNetwork(cfg.lanes);
         initFlywheels(vineNetworkState);
         initSentries(gameState.level);
-        initPredatorEyes();
+        initPredatorEyes(gameState.level);
         setGamePhase(GAME_PHASES.PLAYING);
         break;
+      }
       default:
         break;
     }
@@ -324,10 +329,12 @@
     requestAnimationFrame(frame);
   }
 
-  buildVineNetwork(2);
+  const initialCfg = getLevelConfig(gameState.level);
+  gameState.targetTime = initialCfg.duration;
+  buildVineNetwork(initialCfg.lanes);
   initFlywheels(vineNetworkState);
   initSentries(gameState.level);
-  initPredatorEyes();
+  initPredatorEyes(gameState.level);
   bindInputListeners();
   requestAnimationFrame(frame);
 })();

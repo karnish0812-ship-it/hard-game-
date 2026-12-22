@@ -36,7 +36,7 @@ const GAME_PHASES = Object.freeze({
 const gameState = {
   phase: GAME_PHASES.TITLE,
   level: 1,
-  maxLevel: 3,
+  maxLevel: 5,
   score: 0,
   highScore: 0,
   elapsedTime: 0,

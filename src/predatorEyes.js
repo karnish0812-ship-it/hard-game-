@@ -14,12 +14,15 @@ const predatorState = {
 /**
  * Initializes camouflaged predator eyes hidden in the left/right foliage edges.
  */
-function initPredatorEyes() {
+function initPredatorEyes(level = 1) {
+  const cfg = typeof getLevelConfig === "function" ? getLevelConfig(level) : null;
+  const cad = cfg ? cfg.eyeCadence : { blinkDur: 1.1, watchDur: 2.3, hideDur: 3.2 };
+
   predatorState.overwhelm = 0;
   predatorState.eyes = [
-    { x: 118, y: 260, state: EYE_STATES.HIDDEN, timer: 1.8, blinkDur: 1.1, watchDur: 2.4, hideDur: 3.2 },
-    { x: 1162, y: 290, state: EYE_STATES.HIDDEN, timer: 3.4, blinkDur: 1.1, watchDur: 2.2, hideDur: 3.0 },
-    { x: 156, y: 500, state: EYE_STATES.HIDDEN, timer: 4.9, blinkDur: 1.0, watchDur: 2.5, hideDur: 3.5 },
+    { x: 118, y: 260, state: EYE_STATES.HIDDEN, timer: 1.8, ...cad },
+    { x: 1162, y: 290, state: EYE_STATES.HIDDEN, timer: 3.4, ...cad },
+    { x: 156, y: 500, state: EYE_STATES.HIDDEN, timer: 4.9, ...cad },
   ];
 }
 
