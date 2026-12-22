@@ -48,6 +48,9 @@
           handlePrimaryAction();
           return;
         }
+        if (!inputState.softBrake && !e.repeat) {
+          triggerBrakeRipple();
+        }
         inputState.softBrake = true;
       }
 
@@ -70,6 +73,7 @@
         const idx = Number(e.code.replace("Digit", "")) - 1;
         chameleonState.activeIndex = idx;
         chameleonState.currentHue = PIGMENT_STATES[idx].hue;
+        triggerShiftRipple(PIGMENT_STATES[idx].color);
       }
 
       if (e.code === "KeyA" || e.code === "ArrowLeft") {
@@ -129,6 +133,7 @@
   function fixedUpdate(dt) {
     gameState.elapsedTime += dt;
     gameState.phaseTimer += dt;
+    updateRipples(dt);
 
     if (gameState.phase === GAME_PHASES.PLAYING) {
       const targetRpm = inputState.softBrake
@@ -158,6 +163,7 @@
     drawJungleScene(ctx, gameState.elapsedTime);
     drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
     drawFlywheels(ctx, vineNetworkState, gameState.elapsedTime);
+    drawRipples(ctx);
     drawPigmentTachometer(ctx, gameState.elapsedTime);
     drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
   }

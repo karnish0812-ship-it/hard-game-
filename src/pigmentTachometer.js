@@ -23,7 +23,11 @@ const TACH_DIAL = Object.freeze({
 function cyclePigment(delta) {
   const len = PIGMENT_STATES.length;
   chameleonState.activeIndex = (chameleonState.activeIndex + delta + len) % len;
-  chameleonState.currentHue = PIGMENT_STATES[chameleonState.activeIndex].hue;
+  const p = PIGMENT_STATES[chameleonState.activeIndex];
+  chameleonState.currentHue = p.hue;
+  if (typeof triggerShiftRipple === "function") {
+    triggerShiftRipple(p.color);
+  }
 }
 
 /**
@@ -43,6 +47,9 @@ function selectPigmentAt(x, y) {
     if (dx * dx + dy * dy <= (NODE_RADIUS + 8) * (NODE_RADIUS + 8)) {
       chameleonState.activeIndex = i;
       chameleonState.currentHue = p.hue;
+      if (typeof triggerShiftRipple === "function") {
+        triggerShiftRipple(p.color);
+      }
       return true;
     }
   }
