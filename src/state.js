@@ -6,6 +6,7 @@
 const GAME_CONFIG = Object.freeze({
   WIDTH: 1280,
   HEIGHT: 720,
+  FIXED_DT: 1 / 60,
   MAX_DT: 0.05,
   COLORS: {
     bg: "#121722",
@@ -19,13 +20,26 @@ const GAME_CONFIG = Object.freeze({
 });
 
 /**
+ * Valid game state machine phases.
+ */
+const GAME_PHASES = Object.freeze({
+  TITLE: "TITLE",
+  PLAYING: "PLAYING",
+  LEVEL_CLEAR: "LEVEL_CLEAR",
+  GAME_OVER: "GAME_OVER",
+  VICTORY: "VICTORY",
+});
+
+/**
  * Top-level game lifecycle and scoring state.
  */
 const gameState = {
-  phase: "READY", // "READY" | "PLAYING" | "GAMEOVER"
+  phase: GAME_PHASES.TITLE,
+  level: 1,
   score: 0,
   highScore: 0,
   elapsedTime: 0,
+  phaseTimer: 0,
 };
 
 /**
@@ -59,12 +73,25 @@ const inputState = {
 };
 
 /**
+ * Transitions the game state machine to a validated phase.
+ */
+function setGamePhase(nextPhase) {
+  if (!Object.values(GAME_PHASES).includes(nextPhase)) {
+    return;
+  }
+  gameState.phase = nextPhase;
+  gameState.phaseTimer = 0;
+}
+
+/**
  * Resets mutable runtime state to initial values for a fresh run.
  */
 function resetGameState() {
-  gameState.phase = "READY";
+  gameState.phase = GAME_PHASES.TITLE;
+  gameState.level = 1;
   gameState.score = 0;
   gameState.elapsedTime = 0;
+  gameState.phaseTimer = 0;
 
   tachState.rpm = 0;
   tachState.needleAngle = 0;

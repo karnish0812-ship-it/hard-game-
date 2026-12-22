@@ -5,6 +5,7 @@
   const ctx = canvas.getContext("2d");
 
   let lastTimestamp = 0;
+  let accumulator = 0;
 
   /**
    * Maps client pointer coordinates to the 1280x720 logical canvas space.
@@ -17,14 +18,46 @@
     inputState.pointerY = (clientY - rect.top) * scaleY;
   }
 
+  /**
+   * Handles primary action (Start / Advance / Restart) based on current phase.
+   */
+  function handlePrimaryAction() {
+    switch (gameState.phase) {
+      case GAME_PHASES.TITLE:
+        setGamePhase(GAME_PHASES.PLAYING);
+        break;
+      case GAME_PHASES.LEVEL_CLEAR:
+        gameState.level += 1;
+        setGamePhase(GAME_PHASES.PLAYING);
+        break;
+      case GAME_PHASES.GAME_OVER:
+      case GAME_PHASES.VICTORY:
+        resetGameState();
+        setGamePhase(GAME_PHASES.PLAYING);
+        break;
+      default:
+        break;
+    }
+  }
+
   function bindInputListeners() {
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
         e.preventDefault();
+        if (gameState.phase !== GAME_PHASES.PLAYING && !e.repeat) {
+          handlePrimaryAction();
+          return;
+        }
         inputState.throttleHeld = true;
       }
-      if (e.code === "KeyR" && gameState.phase === "GAMEOVER") {
+
+      if (e.code === "Enter" && !e.repeat) {
+        handlePrimaryAction();
+      }
+
+      if (e.code === "KeyR" && (gameState.phase === GAME_PHASES.GAME_OVER || gameState.phase === GAME_PHASES.VICTORY)) {
         resetGameState();
+        setGamePhase(GAME_PHASES.PLAYING);
       }
     });
 
@@ -35,9 +68,13 @@
     });
 
     canvas.addEventListener("pointerdown", (e) => {
+      updatePointerPosition(e.clientX, e.clientY);
+      if (gameState.phase !== GAME_PHASES.PLAYING) {
+        handlePrimaryAction();
+        return;
+      }
       inputState.pointerDown = true;
       inputState.throttleHeld = true;
-      updatePointerPosition(e.clientX, e.clientY);
     });
 
     window.addEventListener("pointermove", (e) => {
@@ -53,14 +90,19 @@
   }
 
   /**
-   * Updates simulation state for the current frame.
+   * Fixed-timestep simulation update (runs at 60 Hz).
    */
-  function update(dt) {
+  function fixedUpdate(dt) {
     gameState.elapsedTime += dt;
+    gameState.phaseTimer += dt;
 
-    // Placeholder RPM response to verify input + state loop in Phase 1
-    const targetRpm = inputState.throttleHeld ? tachState.maxRpm * 0.85 : 900;
-    tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
+    if (gameState.phase === GAME_PHASES.PLAYING) {
+      const targetRpm = inputState.throttleHeld ? tachState.maxRpm * 0.85 : 900;
+      tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
+    } else {
+      // Gently idle the needle outside active play
+      tachState.rpm += (900 - tachState.rpm) * Math.min(1, dt * 4);
+    }
   }
 
   /**
@@ -70,11 +112,12 @@
     const { WIDTH, HEIGHT, COLORS } = GAME_CONFIG;
 
     drawJungleScene(ctx, gameState.elapsedTime);
+    drawTachometerPlaceholder(WIDTH / 2, HEIGHT / 2 + 20, 210);
+    drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
+  }
 
-    // Center tachometer placeholder dial
-    const cx = WIDTH / 2;
-    const cy = HEIGHT / 2 + 20;
-    const radius = 210;
+  function drawTachometerPlaceholder(cx, cy, radius) {
+    const { COLORS } = GAME_CONFIG;
 
     ctx.beginPath();
     ctx.arc(cx, cy, radius, Math.PI * 0.75, Math.PI * 2.25);
@@ -83,7 +126,6 @@
     ctx.lineCap = "round";
     ctx.stroke();
 
-    // RPM needle
     const rpmRatio = Math.max(0, Math.min(1, tachState.rpm / tachState.maxRpm));
     const startAngle = Math.PI * 0.75;
     const endAngle = Math.PI * 2.25;
@@ -97,35 +139,70 @@
     ctx.lineCap = "round";
     ctx.stroke();
 
-    // Center hub
     ctx.beginPath();
     ctx.arc(cx, cy, 14, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.text;
     ctx.fill();
+  }
 
-    // Title & status HUD
-    ctx.fillStyle = COLORS.text;
-    ctx.font = "700 32px system-ui, sans-serif";
+  function drawPhaseOverlay(w, h, colors) {
+    ctx.save();
     ctx.textAlign = "center";
-    ctx.fillText("CHAMELEON TACHOMETER", cx, 64);
 
-    ctx.fillStyle = COLORS.muted;
-    ctx.font = "500 18px system-ui, sans-serif";
-    ctx.fillText(
-      `Phase 1 Setup Ready  |  Hold SPACE / W / Click to test RPM (${Math.round(tachState.rpm)} RPM)`,
-      cx,
-      HEIGHT - 40
-    );
+    if (gameState.phase === GAME_PHASES.PLAYING) {
+      ctx.fillStyle = colors.text;
+      ctx.font = "700 26px system-ui, sans-serif";
+      ctx.fillText(`LEVEL ${gameState.level}  |  SCORE ${gameState.score}`, w / 2, 52);
+
+      ctx.fillStyle = colors.muted;
+      ctx.font = "500 18px system-ui, sans-serif";
+      ctx.fillText(`Hold SPACE / W / Click to rev (${Math.round(tachState.rpm)} RPM)`, w / 2, h - 36);
+      ctx.restore();
+      return;
+    }
+
+    // Translucent backdrop for non-playing states
+    ctx.fillStyle = "rgba(8, 12, 18, 0.58)";
+    ctx.fillRect(0, 0, w, h);
+
+    const titles = {
+      [GAME_PHASES.TITLE]: "CHAMELEON TACHOMETER",
+      [GAME_PHASES.LEVEL_CLEAR]: `LEVEL ${gameState.level} CLEAR!`,
+      [GAME_PHASES.GAME_OVER]: "GAME OVER",
+      [GAME_PHASES.VICTORY]: "VICTORY!",
+    };
+
+    const prompts = {
+      [GAME_PHASES.TITLE]: "Press SPACE, ENTER, or Click to Start",
+      [GAME_PHASES.LEVEL_CLEAR]: "Press SPACE, ENTER, or Click for Next Level",
+      [GAME_PHASES.GAME_OVER]: "Press SPACE, ENTER, or Click to Retry",
+      [GAME_PHASES.VICTORY]: "Press SPACE, ENTER, or Click to Play Again",
+    };
+
+    ctx.fillStyle = colors.text;
+    ctx.font = "800 44px system-ui, sans-serif";
+    ctx.fillText(titles[gameState.phase], w / 2, h / 2 - 20);
+
+    ctx.fillStyle = colors.accent;
+    ctx.font = "600 20px system-ui, sans-serif";
+    ctx.fillText(prompts[gameState.phase], w / 2, h / 2 + 32);
+
+    ctx.restore();
   }
 
   function frame(timestamp) {
     if (!lastTimestamp) {
       lastTimestamp = timestamp;
     }
-    const dt = Math.min((timestamp - lastTimestamp) / 1000, GAME_CONFIG.MAX_DT);
+    const clampedDt = Math.min((timestamp - lastTimestamp) / 1000, GAME_CONFIG.MAX_DT);
     lastTimestamp = timestamp;
+    accumulator += clampedDt;
 
-    update(dt);
+    while (accumulator >= GAME_CONFIG.FIXED_DT) {
+      fixedUpdate(GAME_CONFIG.FIXED_DT);
+      accumulator -= GAME_CONFIG.FIXED_DT;
+    }
+
     render();
     requestAnimationFrame(frame);
   }
