@@ -22,6 +22,15 @@ function initFlywheels(network) {
 }
 
 /**
+ * Escalation state for Levels 3-5: periodic RPM surge waves and pigment-lock shifts.
+ */
+const escalationState = {
+  surgeCooldown: 6.0,
+  surgeActiveTimer: 0,
+  lockTimer: 7.5,
+};
+
+/**
  * Updates flywheel RPMs, transfers spin torque across coupled vine edges,
  * advances rotation angles, and syncs vine energy levels.
  */
@@ -29,6 +38,33 @@ function updateFlywheels(network, dt, throttleHeld) {
   if (!network || !network.nodes.length) {
     return;
   }
+
+  const level = gameState.level;
+  const isEscalated = level >= 3;
+
+  // Periodic RPM surge waves & brief pigment-lock requirements in Levels 3-5
+  if (isEscalated && gameState.phase === GAME_PHASES.PLAYING) {
+    if (escalationState.surgeActiveTimer > 0) {
+      escalationState.surgeActiveTimer = Math.max(0, escalationState.surgeActiveTimer - dt);
+    } else {
+      escalationState.surgeCooldown -= dt;
+      if (escalationState.surgeCooldown <= 0) {
+        escalationState.surgeActiveTimer = 1.6;
+        escalationState.surgeCooldown = Math.max(3.5, 7.5 - level * 0.7);
+      }
+    }
+
+    escalationState.lockTimer -= dt;
+    if (escalationState.lockTimer <= 0) {
+      chameleonState.targetIndex = (chameleonState.targetIndex + 1 + Math.floor(Math.random() * 3)) % PIGMENT_STATES.length;
+      chameleonState.targetHue = PIGMENT_STATES[chameleonState.targetIndex].hue;
+      escalationState.lockTimer = Math.max(4.5, 9.0 - level * 0.8);
+    }
+  } else {
+    escalationState.surgeActiveTimer = 0;
+  }
+
+  const surgeBoost = escalationState.surgeActiveTimer > 0 ? 1800 : 0;
 
   // 1. Update driver flywheels from throttle input & apply natural drag
   for (const node of network.nodes) {
@@ -41,7 +77,7 @@ function updateFlywheels(network, dt, throttleHeld) {
         fw.rpm += (fw.targetRpm - fw.rpm) * Math.min(1, dt * 6.5);
       } else {
         const dial = inputState.torqueDial ?? 0.85;
-        fw.targetRpm = throttleHeld ? fw.maxRpm * dial : 500;
+        fw.targetRpm = (throttleHeld ? fw.maxRpm * dial : 500) + surgeBoost;
         fw.rpm += (fw.targetRpm - fw.rpm) * Math.min(1, dt * 4.5);
       }
     } else {
@@ -52,7 +88,8 @@ function updateFlywheels(network, dt, throttleHeld) {
   }
 
   // 2. Transfer spin torque across coupled vine edges
-  const couplingStrength = 5.2;
+  const cfg = typeof getLevelConfig === "function" ? getLevelConfig(level) : null;
+  const couplingStrength = cfg ? cfg.couplingStrength : 5.2;
   for (const edge of network.edges) {
     const fwA = edge.from.flywheel;
     const fwB = edge.to.flywheel;
@@ -64,6 +101,19 @@ function updateFlywheels(network, dt, throttleHeld) {
     fwB.rpm += torque;
     if (!fwA.isDriver) {
       fwA.rpm -= torque * 0.35;
+    }
+  }
+
+  // 2b. Cross-lane lateral torque transfer in Levels 3-5
+  if (isEscalated) {
+    for (let i = 0; i < network.nodes.length - 1; i++) {
+      const a = network.nodes[i];
+      const b = network.nodes[i + 1];
+      if (a.row === b.row && a.flywheel && b.flywheel) {
+        const latTorque = (a.flywheel.rpm - b.flywheel.rpm) * 3.0 * dt;
+        a.flywheel.rpm -= latTorque;
+        b.flywheel.rpm += latTorque;
+      }
     }
   }
 

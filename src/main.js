@@ -270,6 +270,12 @@
         barY + 28
       );
 
+      if (typeof escalationState !== "undefined" && escalationState.surgeActiveTimer > 0) {
+        ctx.fillStyle = colors.warning;
+        ctx.font = "800 14px system-ui, sans-serif";
+        ctx.fillText("SURGE WAVE!", w / 2, barY + 46);
+      }
+
       ctx.fillStyle = colors.muted;
       ctx.font = "500 18px system-ui, sans-serif";
       ctx.fillText(`Hold SPACE / W / Click to rev (${Math.round(tachState.rpm)} RPM)`, w / 2, h - 36);
