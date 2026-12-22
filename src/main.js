@@ -26,6 +26,9 @@
       case GAME_PHASES.TITLE:
         setGamePhase(GAME_PHASES.PLAYING);
         break;
+      case GAME_PHASES.PAUSED:
+        setGamePhase(GAME_PHASES.PLAYING);
+        break;
       case GAME_PHASES.LEVEL_CLEAR: {
         gameState.level += 1;
         const cfg = getLevelConfig(gameState.level);
@@ -79,11 +82,21 @@
         handlePrimaryAction();
       }
 
+      if (e.code === "KeyP" || e.code === "Escape") {
+        if (!e.repeat && (gameState.phase === GAME_PHASES.PLAYING || gameState.phase === GAME_PHASES.PAUSED)) {
+          setGamePhase(gameState.phase === GAME_PHASES.PLAYING ? GAME_PHASES.PAUSED : GAME_PHASES.PLAYING);
+        }
+      }
+
       if (e.code === "KeyR" && !e.repeat) {
         resetGameState();
+        const cfg = getLevelConfig(gameState.level);
+        gameState.targetTime = cfg.duration;
+        buildVineNetwork(cfg.lanes);
         initFlywheels(vineNetworkState);
         initSentries(gameState.level);
-        initPredatorEyes();
+        initPredatorEyes(gameState.level);
+        initVfx();
         setGamePhase(GAME_PHASES.PLAYING);
       }
 
@@ -156,6 +169,11 @@
    * Fixed-timestep simulation update (runs at 60 Hz).
    */
   function fixedUpdate(dt) {
+    if (gameState.phase === GAME_PHASES.PAUSED) {
+      updateFlywheelHum(0, false);
+      return;
+    }
+
     gameState.elapsedTime += dt;
     gameState.phaseTimer += dt;
     updateRipples(dt);
@@ -330,36 +348,67 @@
     }
 
     // Translucent backdrop for non-playing states
-    ctx.fillStyle = "rgba(8, 12, 18, 0.58)";
+    ctx.fillStyle = "rgba(8, 12, 18, 0.72)";
     ctx.fillRect(0, 0, w, h);
+
+    // Crisp modal card
+    const cardW = 480;
+    const cardH = 240;
+    const cardX = (w - cardW) / 2;
+    const cardY = (h - cardH) / 2;
+
+    ctx.fillStyle = "rgba(22, 28, 39, 0.96)";
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+    ctx.strokeStyle = "rgba(230, 237, 243, 0.2)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cardX, cardY, cardW, cardH);
 
     const titles = {
       [GAME_PHASES.TITLE]: "CHAMELEON TACHOMETER",
+      [GAME_PHASES.PAUSED]: "PAUSED",
       [GAME_PHASES.LEVEL_CLEAR]: `LEVEL ${gameState.level} CLEAR!`,
       [GAME_PHASES.GAME_OVER]: "GAME OVER",
       [GAME_PHASES.VICTORY]: "VICTORY!",
     };
 
-    const prompts = {
-      [GAME_PHASES.TITLE]: "Press SPACE, ENTER, or Click to Start",
-      [GAME_PHASES.LEVEL_CLEAR]: "Press SPACE, ENTER, or Click for Next Level",
-      [GAME_PHASES.GAME_OVER]: "Press SPACE, ENTER, or Click to Retry",
-      [GAME_PHASES.VICTORY]: "Press SPACE, ENTER, or Click to Play Again",
+    const buttonLabels = {
+      [GAME_PHASES.TITLE]: "START GAME",
+      [GAME_PHASES.PAUSED]: "RESUME",
+      [GAME_PHASES.LEVEL_CLEAR]: "NEXT LEVEL",
+      [GAME_PHASES.GAME_OVER]: "RETRY LEVEL",
+      [GAME_PHASES.VICTORY]: "PLAY AGAIN",
     };
 
     ctx.fillStyle = colors.text;
-    ctx.font = "800 44px system-ui, sans-serif";
-    ctx.fillText(titles[gameState.phase], w / 2, h / 2 - 28);
+    ctx.font = "800 34px system-ui, sans-serif";
+    ctx.fillText(titles[gameState.phase], w / 2, cardY + 68);
 
     if (gameState.phase === GAME_PHASES.GAME_OVER && gameState.loseReason) {
       ctx.fillStyle = colors.danger;
-      ctx.font = "700 20px system-ui, sans-serif";
-      ctx.fillText(gameState.loseReason, w / 2, h / 2 + 8);
+      ctx.font = "700 18px system-ui, sans-serif";
+      ctx.fillText(gameState.loseReason, w / 2, cardY + 105);
+    } else if (gameState.phase === GAME_PHASES.VICTORY) {
+      ctx.fillStyle = colors.accent;
+      ctx.font = "700 18px system-ui, sans-serif";
+      ctx.fillText(`FINAL SCORE: ${gameState.score}`, w / 2, cardY + 105);
     }
 
-    ctx.fillStyle = colors.accent;
-    ctx.font = "600 20px system-ui, sans-serif";
-    ctx.fillText(prompts[gameState.phase], w / 2, h / 2 + 44);
+    // Action Button
+    const btnW = 210;
+    const btnH = 44;
+    const btnX = (w - btnW) / 2;
+    const btnY = cardY + 136;
+
+    ctx.fillStyle = gameState.phase === GAME_PHASES.GAME_OVER ? colors.danger : colors.accent;
+    ctx.fillRect(btnX, btnY, btnW, btnH);
+
+    ctx.fillStyle = "#0b0e14";
+    ctx.font = "800 16px system-ui, sans-serif";
+    ctx.fillText(buttonLabels[gameState.phase], w / 2, btnY + 28);
+
+    ctx.fillStyle = colors.muted;
+    ctx.font = "500 12px system-ui, sans-serif";
+    ctx.fillText("Press SPACE / ENTER or Click  |  [R] Instant Restart", w / 2, cardY + 212);
 
     ctx.restore();
   }

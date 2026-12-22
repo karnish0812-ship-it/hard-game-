@@ -25,6 +25,7 @@ const GAME_CONFIG = Object.freeze({
 const GAME_PHASES = Object.freeze({
   TITLE: "TITLE",
   PLAYING: "PLAYING",
+  PAUSED: "PAUSED",
   LEVEL_CLEAR: "LEVEL_CLEAR",
   GAME_OVER: "GAME_OVER",
   VICTORY: "VICTORY",
