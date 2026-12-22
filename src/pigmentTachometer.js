@@ -96,11 +96,14 @@ function drawPigmentTachometer(ctx, elapsedTime) {
   ctx.lineCap = "round";
   ctx.stroke();
 
-  // Active pigment arc highlight
+  // Active pigment arc highlight with smooth needle easing
   const rpmRatio = Math.max(0, Math.min(1, tachState.rpm / tachState.maxRpm));
   const startAngle = Math.PI * 0.75;
   const endAngle = Math.PI * 2.25;
-  const angle = startAngle + rpmRatio * (endAngle - startAngle);
+  const targetAngle = startAngle + rpmRatio * (endAngle - startAngle);
+  if (!tachState.needleAngle) tachState.needleAngle = startAngle;
+  tachState.needleAngle += (targetAngle - tachState.needleAngle) * 0.18;
+  const angle = tachState.needleAngle;
 
   ctx.beginPath();
   ctx.arc(CX, CY, RADIUS, startAngle, angle);

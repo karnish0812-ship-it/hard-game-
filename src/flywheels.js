@@ -51,6 +51,7 @@ function updateFlywheels(network, dt, throttleHeld) {
       if (escalationState.surgeCooldown <= 0) {
         escalationState.surgeActiveTimer = 1.6;
         escalationState.surgeCooldown = Math.max(3.5, 7.5 - level * 0.7);
+        if (typeof triggerScreenShake === "function") triggerScreenShake(5, 0.25);
       }
     }
 

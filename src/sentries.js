@@ -71,9 +71,11 @@ function escalateSentryAlert(sentry) {
   if (sentry.alertState === SENTRY_ALERTS.CALM) {
     sentry.alertState = SENTRY_ALERTS.SUSPICIOUS;
     if (typeof playAlertSfx === "function") playAlertSfx(false);
+    if (typeof triggerScreenShake === "function") triggerScreenShake(4, 0.18);
   } else if (sentry.alertState === SENTRY_ALERTS.SUSPICIOUS) {
     sentry.alertState = SENTRY_ALERTS.AWAKE;
     if (typeof playAlertSfx === "function") playAlertSfx(true);
+    if (typeof triggerScreenShake === "function") triggerScreenShake(8, 0.3);
     // Massive threat spike when a sentry wakes up
     tachState.overheat = Math.min(1, tachState.overheat + 0.55);
   } else {

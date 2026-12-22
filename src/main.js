@@ -159,6 +159,7 @@
     gameState.elapsedTime += dt;
     gameState.phaseTimer += dt;
     updateRipples(dt);
+    updateVfx(dt, vineNetworkState);
 
     if (gameState.phase === GAME_PHASES.PLAYING) {
       const targetRpm = inputState.softBrake
@@ -207,13 +208,23 @@
   function render() {
     const { WIDTH, HEIGHT, COLORS } = GAME_CONFIG;
 
+    ctx.save();
+    if (vfxState.shakeTime > 0) {
+      const sx = (Math.random() - 0.5) * vfxState.shakeIntensity * 2;
+      const sy = (Math.random() - 0.5) * vfxState.shakeIntensity * 2;
+      ctx.translate(sx, sy);
+    }
+
     drawJungleScene(ctx, gameState.elapsedTime);
     drawPredatorEyes(ctx, gameState.elapsedTime);
     drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
+    drawVfx(ctx, gameState.elapsedTime);
     drawFlywheels(ctx, vineNetworkState, gameState.elapsedTime);
     drawSentries(ctx, gameState.elapsedTime);
     drawRipples(ctx);
     drawPigmentTachometer(ctx, gameState.elapsedTime);
+    ctx.restore();
+
     drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
   }
 
@@ -376,6 +387,7 @@
   initFlywheels(vineNetworkState);
   initSentries(gameState.level);
   initPredatorEyes(gameState.level);
+  initVfx();
   bindInputListeners();
   requestAnimationFrame(frame);
 })();
