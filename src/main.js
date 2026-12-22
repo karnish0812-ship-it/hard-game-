@@ -67,6 +67,7 @@
         resetGameState();
         initFlywheels(vineNetworkState);
         initSentries(gameState.level);
+        initPredatorEyes();
         setGamePhase(GAME_PHASES.PLAYING);
       }
 
@@ -75,6 +76,7 @@
         chameleonState.activeIndex = idx;
         chameleonState.currentHue = PIGMENT_STATES[idx].hue;
         triggerShiftRipple(PIGMENT_STATES[idx].color);
+        onTachometerAdjusted(0.24);
       }
 
       if (e.code === "KeyA" || e.code === "ArrowLeft") {
@@ -99,6 +101,7 @@
         e.preventDefault();
         const step = e.deltaY < 0 ? 0.06 : -0.06;
         inputState.torqueDial = Math.max(0.15, Math.min(1.0, inputState.torqueDial + step));
+        onTachometerAdjusted(0.16);
       },
       { passive: false }
     );
@@ -145,8 +148,9 @@
       tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
       updateFlywheels(vineNetworkState, dt, inputState.throttleHeld);
       updateSentries(dt);
+      updatePredatorEyes(dt);
 
-      if (tachState.overheat >= 1) {
+      if (tachState.overheat >= 1 || predatorState.overwhelm >= 1) {
         setGamePhase(GAME_PHASES.GAME_OVER);
       }
     } else {
@@ -163,6 +167,7 @@
     const { WIDTH, HEIGHT, COLORS } = GAME_CONFIG;
 
     drawJungleScene(ctx, gameState.elapsedTime);
+    drawPredatorEyes(ctx, gameState.elapsedTime);
     drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
     drawFlywheels(ctx, vineNetworkState, gameState.elapsedTime);
     drawSentries(ctx, gameState.elapsedTime);
@@ -229,7 +234,11 @@
 
       ctx.fillStyle = colors.muted;
       ctx.font = "600 12px system-ui, sans-serif";
-      ctx.fillText(`INSTABILITY ${Math.round(fillRatio * 100)}%`, w / 2, barY + 28);
+      ctx.fillText(
+        `INSTABILITY ${Math.round(fillRatio * 100)}%  |  PREDATOR OVERWHELM ${Math.round(predatorState.overwhelm * 100)}%`,
+        w / 2,
+        barY + 28
+      );
 
       ctx.fillStyle = colors.muted;
       ctx.font = "500 18px system-ui, sans-serif";
@@ -287,6 +296,7 @@
   buildVineNetwork(2);
   initFlywheels(vineNetworkState);
   initSentries(gameState.level);
+  initPredatorEyes();
   bindInputListeners();
   requestAnimationFrame(frame);
 })();
