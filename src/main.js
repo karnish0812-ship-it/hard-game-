@@ -59,6 +59,10 @@
         resetGameState();
         setGamePhase(GAME_PHASES.PLAYING);
       }
+
+      if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") {
+        buildVineNetwork(Number(e.code.replace("Digit", "")));
+      }
     });
 
     window.addEventListener("keyup", (e) => {
@@ -112,6 +116,7 @@
     const { WIDTH, HEIGHT, COLORS } = GAME_CONFIG;
 
     drawJungleScene(ctx, gameState.elapsedTime);
+    drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
     drawTachometerPlaceholder(WIDTH / 2, HEIGHT / 2 + 20, 210);
     drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
   }
@@ -207,6 +212,7 @@
     requestAnimationFrame(frame);
   }
 
+  buildVineNetwork(2);
   bindInputListeners();
   requestAnimationFrame(frame);
 })();
