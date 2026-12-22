@@ -28,6 +28,9 @@ function cyclePigment(delta) {
   if (typeof triggerShiftRipple === "function") {
     triggerShiftRipple(p.color);
   }
+  if (typeof playPigmentShiftSfx === "function") {
+    playPigmentShiftSfx(p.hue);
+  }
   if (typeof onTachometerAdjusted === "function") {
     onTachometerAdjusted(0.24);
   }
@@ -52,6 +55,9 @@ function selectPigmentAt(x, y) {
       chameleonState.currentHue = p.hue;
       if (typeof triggerShiftRipple === "function") {
         triggerShiftRipple(p.color);
+      }
+      if (typeof playPigmentShiftSfx === "function") {
+        playPigmentShiftSfx(p.hue);
       }
       if (typeof onTachometerAdjusted === "function") {
         onTachometerAdjusted(0.24);

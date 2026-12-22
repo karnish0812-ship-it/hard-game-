@@ -38,6 +38,9 @@ function updatePredatorEyes(dt) {
     if (eye.state === EYE_STATES.HIDDEN) {
       eye.state = EYE_STATES.BLINK;
       eye.timer = eye.blinkDur;
+      if (typeof playPredatorRustleSfx === "function") {
+        playPredatorRustleSfx();
+      }
     } else if (eye.state === EYE_STATES.BLINK) {
       eye.state = EYE_STATES.WATCHING;
       eye.timer = eye.watchDur;

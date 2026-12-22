@@ -21,6 +21,9 @@ function emitSoundRipple(x, y, intensity = 0.7, color = "#39c5cf") {
   rippleState.lastEmitTime = now;
 
   const clamped = Math.max(0.25, Math.min(1, intensity));
+  if (typeof playRipplePingSfx === "function") {
+    playRipplePingSfx(clamped);
+  }
   rippleState.ripples.push({
     x,
     y,

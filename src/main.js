@@ -65,6 +65,7 @@
         }
         if (!inputState.softBrake && !e.repeat) {
           triggerBrakeRipple();
+          playBrakeSfx();
         }
         inputState.softBrake = true;
       }
@@ -91,6 +92,7 @@
         chameleonState.activeIndex = idx;
         chameleonState.currentHue = PIGMENT_STATES[idx].hue;
         triggerShiftRipple(PIGMENT_STATES[idx].color);
+        playPigmentShiftSfx(PIGMENT_STATES[idx].hue);
         onTachometerAdjusted(0.24);
       }
 
@@ -98,6 +100,10 @@
         cyclePigment(-1);
       } else if (e.code === "KeyD" || e.code === "ArrowRight") {
         cyclePigment(1);
+      }
+
+      if (e.code === "KeyM" && !e.repeat) {
+        toggleMute();
       }
     });
 
@@ -162,6 +168,7 @@
         : 900;
       tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
       updateFlywheels(vineNetworkState, dt, inputState.throttleHeld);
+      updateFlywheelHum(tachState.rpm / tachState.maxRpm, true);
       updateSentries(dt);
       updatePredatorEyes(dt);
 
@@ -169,23 +176,28 @@
       const awakeSentry = sentryState.sentries.some((s) => s.alertState === SENTRY_ALERTS.AWAKE);
       if (tachState.overheat >= 1) {
         gameState.loseReason = "CORE OVERHEATED";
+        playGameOverSfx();
         setGamePhase(GAME_PHASES.GAME_OVER);
       } else if (awakeSentry) {
         gameState.loseReason = "SENTRY AWAKENED";
+        playGameOverSfx();
         setGamePhase(GAME_PHASES.GAME_OVER);
       } else if (predatorState.overwhelm >= 1) {
         gameState.loseReason = "PREDATOR OVERWHELMED";
+        playGameOverSfx();
         setGamePhase(GAME_PHASES.GAME_OVER);
       } else if (gameState.phaseTimer >= gameState.targetTime && tachState.overheat < 0.8) {
         // Win trigger: survived target timer while keeping flywheels stable
         gameState.score += 1000 * gameState.level;
         gameState.highScore = Math.max(gameState.highScore, gameState.score);
+        playLevelClearSfx();
         setGamePhase(gameState.level >= gameState.maxLevel ? GAME_PHASES.VICTORY : GAME_PHASES.LEVEL_CLEAR);
       }
     } else {
       // Gently idle the needle outside active play
       tachState.rpm += (900 - tachState.rpm) * Math.min(1, dt * 4);
       updateFlywheels(vineNetworkState, dt, false);
+      updateFlywheelHum(0, false);
     }
   }
 
@@ -296,8 +308,9 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "rgba(139, 148, 158, 0.8)";
       ctx.font = "500 13px system-ui, sans-serif";
+      const muteLabel = audioState.muted ? "[M] Unmute" : "[M] Mute";
       ctx.fillText(
-        "[1-4 / A-D] Shift Pigment   |   [Scroll] Torque   |   [Space] Soft-Brake   |   [R] Restart",
+        `[1-4 / A-D] Shift Pigment   |   [Scroll] Torque   |   [Space] Soft-Brake   |   [R] Restart   |   ${muteLabel}`,
         w / 2,
         h - 20
       );
