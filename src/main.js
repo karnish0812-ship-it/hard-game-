@@ -105,6 +105,10 @@
       const targetRpm = inputState.throttleHeld ? tachState.maxRpm * 0.85 : 900;
       tachState.rpm += (targetRpm - tachState.rpm) * Math.min(1, dt * 6);
       updateFlywheels(vineNetworkState, dt, inputState.throttleHeld);
+
+      if (tachState.overheat >= 1) {
+        setGamePhase(GAME_PHASES.GAME_OVER);
+      }
     } else {
       // Gently idle the needle outside active play
       tachState.rpm += (900 - tachState.rpm) * Math.min(1, dt * 4);
@@ -120,7 +124,7 @@
 
     drawJungleScene(ctx, gameState.elapsedTime);
     drawVineNetwork(ctx, vineNetworkState, gameState.elapsedTime);
-    drawFlywheels(ctx, vineNetworkState);
+    drawFlywheels(ctx, vineNetworkState, gameState.elapsedTime);
     drawTachometerPlaceholder(WIDTH / 2, HEIGHT / 2 + 20, 210);
     drawPhaseOverlay(WIDTH, HEIGHT, COLORS);
   }
@@ -161,7 +165,29 @@
     if (gameState.phase === GAME_PHASES.PLAYING) {
       ctx.fillStyle = colors.text;
       ctx.font = "700 26px system-ui, sans-serif";
-      ctx.fillText(`LEVEL ${gameState.level}  |  SCORE ${gameState.score}`, w / 2, 52);
+      ctx.fillText(`LEVEL ${gameState.level}  |  SCORE ${gameState.score}`, w / 2, 46);
+
+      // Global Overheat / Instability Gauge
+      const barW = 320;
+      const barH = 14;
+      const barX = (w - barW) / 2;
+      const barY = 64;
+
+      ctx.fillStyle = "rgba(18, 23, 34, 0.85)";
+      ctx.fillRect(barX, barY, barW, barH);
+
+      const fillRatio = Math.max(0, Math.min(1, tachState.overheat));
+      ctx.fillStyle =
+        fillRatio > 0.75 ? colors.danger : fillRatio > 0.4 ? colors.warning : colors.accent;
+      ctx.fillRect(barX, barY, barW * fillRatio, barH);
+
+      ctx.strokeStyle = "rgba(230, 237, 243, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      ctx.fillStyle = colors.muted;
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillText(`INSTABILITY ${Math.round(fillRatio * 100)}%`, w / 2, barY + 28);
 
       ctx.fillStyle = colors.muted;
       ctx.font = "500 18px system-ui, sans-serif";

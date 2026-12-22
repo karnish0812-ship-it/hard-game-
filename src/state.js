@@ -51,6 +51,7 @@ const tachState = {
   needleAngle: 0,
   targetZoneStart: 0.45,
   targetZoneEnd: 0.65,
+  overheat: 0, // 0..1 global instability gauge
 };
 
 /**
@@ -95,6 +96,7 @@ function resetGameState() {
 
   tachState.rpm = 0;
   tachState.needleAngle = 0;
+  tachState.overheat = 0;
 
   chameleonState.currentHue = 140;
   chameleonState.targetHue = 140;

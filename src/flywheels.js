@@ -60,15 +60,30 @@ function updateFlywheels(network, dt, throttleHeld) {
     }
   }
 
-  // 3. Clamp RPM, advance rotation angle, and sync node/edge energy
+  // 3. Clamp RPM, advance rotation angle, sync energy, and track redline
+  let redlineIntensity = 0;
   for (const node of network.nodes) {
     const fw = node.flywheel;
     if (!fw) continue;
 
     fw.rpm = Math.max(0, Math.min(fw.maxRpm, fw.rpm));
+    const ratio = fw.rpm / fw.maxRpm;
     const radPerSec = (fw.rpm / 60) * Math.PI * 2 * 0.08;
     fw.angle = (fw.angle + radPerSec * dt) % (Math.PI * 2);
-    node.energy = Math.max(0.08, Math.min(1, fw.rpm / fw.maxRpm));
+    node.energy = Math.max(0.08, Math.min(1, ratio));
+
+    if (ratio > 0.95) {
+      redlineIntensity = Math.max(redlineIntensity, 1.0);
+    } else if (ratio > 0.8) {
+      redlineIntensity = Math.max(redlineIntensity, 0.45);
+    }
+  }
+
+  // Update global overheat/instability gauge
+  if (redlineIntensity > 0) {
+    tachState.overheat = Math.min(1, tachState.overheat + redlineIntensity * 0.28 * dt);
+  } else {
+    tachState.overheat = Math.max(0, tachState.overheat - 0.18 * dt);
   }
 
   for (const edge of network.edges) {
@@ -79,7 +94,7 @@ function updateFlywheels(network, dt, throttleHeld) {
 /**
  * Renders rotating flywheel sprites attached to each vine node.
  */
-function drawFlywheels(ctx, network) {
+function drawFlywheels(ctx, network, elapsedTime = 0) {
   if (!network || !network.nodes.length) {
     return;
   }
@@ -90,7 +105,23 @@ function drawFlywheels(ctx, network) {
     if (!fw) continue;
 
     const energy = fw.rpm / fw.maxRpm;
-    const color = getVineEnergyColor(energy, 0.95);
+    let color = getVineEnergyColor(energy, 0.95);
+
+    // Redline glow: >80% amber, >95% pulsing red
+    if (energy > 0.95) {
+      const pulse = 0.55 + 0.45 * Math.sin(elapsedTime * 16);
+      color = `rgba(248, 81, 73, ${pulse.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, fw.radius * 1.45, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(248, 81, 73, ${(0.25 * pulse).toFixed(2)})`;
+      ctx.fill();
+    } else if (energy > 0.8) {
+      color = GAME_CONFIG.COLORS.warning;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, fw.radius * 1.35, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(210, 153, 34, 0.22)";
+      ctx.fill();
+    }
 
     ctx.save();
     ctx.translate(node.x, node.y);
